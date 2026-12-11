@@ -34,6 +34,10 @@ Aplikasi Flutter untuk mengatur jadwal ronda malam warga: anggota bertugas bergi
 |---|---|---|
 | ![Rekap denda](docs/screenshots/07-rekap-denda.png) | ![Notifikasi](docs/screenshots/08-notifikasi.png) | ![Bagikan](docs/screenshots/09-bagikan-wa.png) |
 
+## Unduh APK
+
+APK siap pasang: [jadwal_ronda-1.0.0-release.apk](https://github.com/Me-Sayz/jadwal-ronda/releases/download/v1.0.0/jadwal_ronda-1.0.0-release.apk) (halaman [Releases v1.0.0](https://github.com/Me-Sayz/jadwal-ronda/releases/tag/v1.0.0)). Unduh di HP Android, buka file-nya, lalu izinkan pemasangan dari sumber ini.
+
 ## Cara menjalankan
 
 Kebutuhan: Flutter stable (diuji dengan Flutter 3.47 / Dart 3.13), Android SDK dengan platform **android-37**, dan HP Android atau emulator.
