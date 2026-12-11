@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jadwal_ronda/models/anggota.dart';
 import 'package:jadwal_ronda/models/jadwal_tugas.dart';
@@ -20,7 +22,8 @@ void main() {
       factoryKhusus: databaseFactoryFfi,
       pathKhusus: inMemoryDatabasePath,
     );
-    provider = RondaProvider(db);
+    // Jam dibuat tetap supaya hasil test tidak tergantung tanggal hari ini.
+    provider = RondaProvider(db, jam: () => DateTime(2026, 12, 3, 22));
     await provider.muat();
   });
 
@@ -132,5 +135,97 @@ void main() {
       throwsA(isA<AturanException>()),
     );
     expect(provider.permintaan, isEmpty);
+  });
+
+  test(
+    'Denda dilunasi, tersimpan, dan jadwal baru baru boleh setelah lunas',
+    () async {
+      await isiAnggota(12);
+      await provider.buatJadwal(DateTime(2026, 12, 1), 6);
+
+      // Malam 5 (5 Des) belum tiba menurut jam test (3 Des).
+      expect(provider.bisaDicatat(3), isTrue);
+      expect(provider.bisaDicatat(5), isFalse);
+
+      final tugas = provider.tugasMalam(1).first;
+      await provider.catatKehadiran(tugas, StatusKehadiran.tidakHadir);
+      expect(provider.totalSisaDenda, 50000);
+      expect(
+        () => provider.buatJadwal(DateTime(2026, 12, 10), 6),
+        throwsA(isA<AturanException>()),
+      );
+
+      final denda = provider.dendaAnggota(tugas.anggotaId).single;
+      await provider.tandaiLunas(denda);
+      expect(provider.totalDenda, 50000);
+      expect(provider.totalSisaDenda, 0);
+
+      // Tersimpan di database: dibuka ulang tetap lunas.
+      final dibukaLagi = RondaProvider(db);
+      await dibukaLagi.muat();
+      expect(dibukaLagi.totalSisaDenda, 0);
+
+      await provider.buatJadwal(DateTime(2026, 12, 10), 6);
+      expect(provider.totalDenda, 0);
+    },
+  );
+
+  test('Database versi 1 (APK lama) naik ke versi 2 tanpa kehilangan data', () async {
+    final folder = Directory.systemTemp.createTempSync('ronda_');
+    final path = '${folder.path}/lama.db';
+
+    // Buat database persis seperti APK versi 1.0.0 (belum ada denda_lunas).
+    final lama = await databaseFactoryFfi.openDatabase(
+      path,
+      options: OpenDatabaseOptions(
+        version: 1,
+        onCreate: (d, _) async {
+          await d.execute(
+            'CREATE TABLE anggota (id INTEGER PRIMARY KEY AUTOINCREMENT, '
+            'nama TEXT NOT NULL, no_hp TEXT NOT NULL, '
+            'urutan INTEGER NOT NULL UNIQUE, aktif INTEGER NOT NULL DEFAULT 1)',
+          );
+          await d.execute(
+            'CREATE TABLE jadwal_tugas (id INTEGER PRIMARY KEY AUTOINCREMENT, '
+            'malam_ke INTEGER NOT NULL, tanggal TEXT NOT NULL, '
+            'anggota_id INTEGER NOT NULL, status TEXT NOT NULL, '
+            'pengganti_id INTEGER)',
+          );
+          await d.execute(
+            'CREATE TABLE permintaan_tukar (id INTEGER PRIMARY KEY '
+            'AUTOINCREMENT, pemohon_id INTEGER NOT NULL, malam_pemohon '
+            'INTEGER NOT NULL, target_id INTEGER NOT NULL, malam_target '
+            'INTEGER NOT NULL, setuju_pemohon INTEGER NOT NULL, '
+            'setuju_target INTEGER NOT NULL, status TEXT NOT NULL)',
+          );
+        },
+      ),
+    );
+    await lama.insert('anggota', {
+      'nama': 'Wayan',
+      'no_hp': '0812',
+      'urutan': 1,
+    });
+    await lama.insert('jadwal_tugas', {
+      'malam_ke': 1,
+      'tanggal': '2026-12-01',
+      'anggota_id': 1,
+      'status': 'tidakHadir',
+    });
+    await lama.close();
+
+    final baru = DatabaseService(
+      factoryKhusus: databaseFactoryFfi,
+      pathKhusus: path,
+    );
+    final jadwal = await baru.semuaJadwal();
+    expect(jadwal.single.status, StatusKehadiran.tidakHadir);
+    expect(jadwal.single.dendaLunas, isFalse);
+
+    await baru.ubahJadwal(jadwal.single.copyWith(dendaLunas: true));
+    expect((await baru.semuaJadwal()).single.dendaLunas, isTrue);
+
+    await baru.tutup();
+    folder.deleteSync(recursive: true);
   });
 }

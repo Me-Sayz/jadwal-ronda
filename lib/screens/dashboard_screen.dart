@@ -53,8 +53,8 @@ class DashboardScreen extends StatelessWidget {
                   Expanded(
                     child: _Ringkasan(
                       ikon: Icons.payments,
-                      label: 'Total denda',
-                      nilai: formatRupiah(p.totalDenda),
+                      label: 'Denda belum dibayar',
+                      nilai: formatRupiah(p.totalSisaDenda),
                       onTap: () => _buka(context, const RekapDendaScreen()),
                     ),
                   ),
@@ -143,7 +143,6 @@ class _KartuMalam extends StatelessWidget {
 
     final tanggal = p.tanggalMalam(malam)!;
     final malamIni = hariSama(tanggal, sekarang);
-    final tugas = p.tugasMalam(malam);
 
     return Card(
       color: tema.colorScheme.primaryContainer,
@@ -174,10 +173,12 @@ class _KartuMalam extends StatelessWidget {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  for (final t in tugas)
+                  // Nama yang benar-benar bertugas (pengganti kalau ada),
+                  // sama dengan isi notifikasi dan teks WA.
+                  for (final nama in p.namaPetugasMalam(malam))
                     Chip(
                       avatar: const Icon(Icons.person, size: 18),
-                      label: Text(p.namaAnggota(t.anggotaId)),
+                      label: Text(nama),
                     ),
                 ],
               ),

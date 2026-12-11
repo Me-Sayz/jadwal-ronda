@@ -20,6 +20,7 @@ class RondaProvider extends ChangeNotifier {
     this._db, {
     this.service = const RondaService(),
     this.notifikasi,
+    this.jam = DateTime.now,
   });
 
   final DatabaseService _db;
@@ -27,6 +28,9 @@ class RondaProvider extends ChangeNotifier {
 
   /// Bonus pengingat. null di unit test (tidak ada HP/plugin).
   final NotifikasiService? notifikasi;
+
+  /// Sumber "sekarang". Di test bisa diganti tanggal tetap.
+  final DateTime Function() jam;
 
   List<Anggota> _anggota = [];
   List<JadwalTugas> _jadwal = [];
@@ -60,7 +64,7 @@ class RondaProvider extends ChangeNotifier {
       _isLoading = false;
       notifyListeners();
     }
-    await _perbaruiPengingat();
+    _perbaruiPengingat();
   }
 
   Future<void> _muatUlang() async {
@@ -73,20 +77,39 @@ class RondaProvider extends ChangeNotifier {
     await aksi();
     await _muatUlang();
     notifyListeners();
-    await _perbaruiPengingat();
+    _perbaruiPengingat();
   }
 
   /// Jadwal berubah -> pengingat jam 17.00 dijadwalkan ulang.
-  /// Kegagalan notifikasi tidak boleh membuat aksi utama gagal.
-  Future<void> _perbaruiPengingat() async {
-    try {
-      await notifikasi?.jadwalkanUlang(
-        daftarPengingat(_jadwal, DateTime.now()),
-        namaPetugasMalam,
-      );
-    } catch (e) {
-      debugPrint('Gagal menjadwalkan pengingat: $e');
+  ///
+  /// Sengaja TIDAK ditunggu (tidak di-await): layar langsung selesai,
+  /// pengingat diurus di belakang. Kalau pengurus mengetuk beberapa kali
+  /// dengan cepat, penjadwalan tidak jalan bersamaan: yang sedang jalan
+  /// diselesaikan dulu, lalu diulang SEKALI dengan data terbaru.
+  bool _perluJadwalUlang = false;
+  bool _sedangMenjadwalkan = false;
+
+  void _perbaruiPengingat() {
+    if (notifikasi == null) return;
+    _perluJadwalUlang = true;
+    if (!_sedangMenjadwalkan) _jalankanPenjadwalan();
+  }
+
+  Future<void> _jalankanPenjadwalan() async {
+    _sedangMenjadwalkan = true;
+    while (_perluJadwalUlang) {
+      _perluJadwalUlang = false;
+      try {
+        await notifikasi!.jadwalkanUlang(
+          daftarPengingat(_jadwal, jam()),
+          namaPetugasMalam,
+        );
+      } catch (e) {
+        // Kegagalan notifikasi tidak boleh membuat aksi utama gagal.
+        debugPrint('Gagal menjadwalkan pengingat: $e');
+      }
     }
+    _sedangMenjadwalkan = false;
   }
 
   // ------------------------------ Bantuan ------------------------------
@@ -145,7 +168,26 @@ class RondaProvider extends ChangeNotifier {
       service.malamTugasAnggota(_jadwal, anggotaId);
 
   int get totalDenda => service.totalDenda(_jadwal);
+  int get totalSisaDenda => service.totalSisaDenda(_jadwal);
   Map<int, int> get rekapDenda => service.rekapDenda(_jadwal);
+  Map<int, int> get rekapSisaDenda => service.rekapSisaDenda(_jadwal);
+
+  /// Baris "tidak hadir" milik [anggotaId] (yang punya denda), urut malam.
+  List<JadwalTugas> dendaAnggota(int anggotaId) =>
+      _jadwal
+          .where((j) => j.anggotaId == anggotaId && service.dendaUntuk(j) > 0)
+          .toList()
+        ..sort((a, b) => a.malamKe.compareTo(b.malamKe));
+
+  /// Malam ini sudah tiba, jadi kehadirannya boleh dicatat?
+  bool bisaDicatat(int malamKe) {
+    final t = tugasMalam(malamKe);
+    return t.isNotEmpty && service.sudahTiba(t.first, jam());
+  }
+
+  /// Malam sebelah tempat [anggotaId] bertugas (untuk pilihan pengganti).
+  List<int> malamTugasBerdekatan(int malamKe, int anggotaId) =>
+      service.malamTugasBerdekatan(_jadwal, malamKe, anggotaId);
 
   List<PermintaanTukar> get permintaanMenunggu =>
       _permintaan.where((p) => p.status == StatusTukar.menunggu).toList();
@@ -184,6 +226,8 @@ class RondaProvider extends ChangeNotifier {
   /// tukarnya) diganti seluruhnya.
   Future<void> buatJadwal(DateTime tanggalMulai, int jumlahMalam) =>
       _simpanLaluMuat(() async {
+        final alasan = service.alasanTidakBisaGantiJadwal(_jadwal);
+        if (alasan != null) throw AturanException(alasan);
         final baru = service.buatJadwal(
           anggota: _anggota,
           tanggalMulai: tanggalMulai,
@@ -201,10 +245,17 @@ class RondaProvider extends ChangeNotifier {
       jadwal: _jadwal,
       tugas: tugas,
       status: status,
+      sekarang: jam(),
       penggantiId: penggantiId,
     );
     await _db.ubahJadwal(hasil);
   });
+
+  /// Tandai denda sudah dibayar, atau batalkan ([lunas] = false).
+  Future<void> tandaiLunas(JadwalTugas tugas, {bool lunas = true}) =>
+      _simpanLaluMuat(
+        () => _db.ubahJadwal(service.tandaiLunas(tugas, lunas: lunas)),
+      );
 
   // --------------------------- Tukar jadwal ----------------------------
 

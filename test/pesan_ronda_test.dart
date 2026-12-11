@@ -27,6 +27,22 @@ void main() {
       expect(hasil[2], DateTime(2026, 12, 12, RondaConfig.jamPengingat));
     });
 
+    test('Jadwal panjang: hanya malam-malam terdekat yang dipasang', () {
+      final jadwal = [
+        for (var malam = 1; malam <= 365; malam++)
+          JadwalTugas(
+            malamKe: malam,
+            tanggal: DateTime(2026, 12, malam),
+            anggotaId: 1,
+          ),
+      ];
+      final hasil = daftarPengingat(jadwal, DateTime(2026, 12, 1, 8));
+
+      expect(hasil.length, maksPengingat);
+      expect(hasil.keys.first, 1);
+      expect(hasil.keys.last, maksPengingat);
+    });
+
     test('Teks bagikan WA berisi malam, tanggal, nama, dan denda', () {
       final teks = teksBagikan(
         malamKe: 1,

@@ -202,10 +202,11 @@ void main() {
         jadwal: j,
         tugas: tugas,
         status: StatusKehadiran.digantikan,
-        penggantiId: 5, // anggota 5 tidak bertugas di malam 1
+        sekarang: mulai,
+        penggantiId: 9, // anggota 9 tidak bertugas di malam 1
       );
 
-      expect(hasil.penggantiId, 5);
+      expect(hasil.penggantiId, 9);
       expect(service.dendaUntuk(hasil), 0);
     });
 
@@ -218,6 +219,7 @@ void main() {
           jadwal: j,
           tugas: tugas,
           status: StatusKehadiran.digantikan,
+          sekarang: mulai,
         ),
         throwsA(isA<AturanException>()),
       );
@@ -232,6 +234,7 @@ void main() {
           jadwal: j,
           tugas: tugas,
           status: StatusKehadiran.digantikan,
+          sekarang: mulai,
           penggantiId: 2, // anggota 2 juga bertugas malam 1
         ),
         throwsA(isA<AturanException>()),
@@ -254,6 +257,94 @@ void main() {
 
       expect(service.rekapDenda(j), {1: 100000, 5: 50000});
       expect(service.totalDenda(j), 150000);
+    });
+  });
+
+  group('Kehadiran: tanggal dan pengganti', () {
+    test('Kehadiran malam yang belum tiba: ditolak', () {
+      final j = jadwal(12, 3);
+      final malam2 = j.firstWhere((t) => t.malamKe == 2); // 2 Des
+
+      expect(
+        () => service.catatKehadiran(
+          jadwal: j,
+          tugas: malam2,
+          status: StatusKehadiran.tidakHadir,
+          sekarang: mulai, // masih 1 Des
+        ),
+        throwsA(isA<AturanException>()),
+      );
+      final hasil = service.catatKehadiran(
+        jadwal: j,
+        tugas: malam2,
+        status: StatusKehadiran.tidakHadir,
+        sekarang: DateTime(2026, 12, 2, 23, 30), // malam itu juga
+      );
+      expect(hasil.status, StatusKehadiran.tidakHadir);
+    });
+
+    test('Keterangan pengganti yang bertugas malam sebelah', () {
+      final j = jadwal(12, 3);
+      // Malam 1: anggota 1-4, malam 2: 5-8, malam 3: 9-12.
+      expect(service.malamTugasBerdekatan(j, 1, 5), [2]);
+      expect(service.malamTugasBerdekatan(j, 2, 9), [3]);
+      expect(service.malamTugasBerdekatan(j, 1, 9), isEmpty);
+    });
+  });
+
+  group('Pembayaran denda', () {
+    // Contoh soal: anggota 1 tidak hadir 2 kali tanpa pengganti.
+    List<JadwalTugas> duaKaliTidakHadir() => jadwal(12, 6)
+        .map(
+          (t) => t.anggotaId == 1
+              ? t.copyWith(status: StatusKehadiran.tidakHadir)
+              : t,
+        )
+        .toList();
+
+    test('Tandai lunas: sisa berkurang, total denda tetap', () {
+      final j = duaKaliTidakHadir();
+      final pertama = j.firstWhere((t) => t.anggotaId == 1);
+      final lunas = service.tandaiLunas(pertama);
+      final setelah = [for (final t in j) t == pertama ? lunas : t];
+
+      expect(service.totalDenda(setelah), 100000);
+      expect(service.totalSisaDenda(setelah), 50000);
+      expect(service.rekapSisaDenda(setelah), {1: 50000});
+
+      // Batal lunas (salah tekan) mengembalikan sisa.
+      final batal = service.tandaiLunas(lunas, lunas: false);
+      expect(service.sisaDendaUntuk(batal), 50000);
+    });
+
+    test('Yang hadir tidak punya denda untuk dilunasi', () {
+      final hadir = jadwal(12, 1).first.copyWith(status: StatusKehadiran.hadir);
+      expect(() => service.tandaiLunas(hadir), throwsA(isA<AturanException>()));
+    });
+
+    test('Kehadiran yang dendanya sudah lunas tidak bisa diubah', () {
+      final j = duaKaliTidakHadir();
+      final lunas = service.tandaiLunas(j.firstWhere((t) => t.anggotaId == 1));
+      expect(
+        () => service.catatKehadiran(
+          jadwal: j,
+          tugas: lunas,
+          status: StatusKehadiran.hadir,
+          sekarang: DateTime(2026, 12, 31),
+        ),
+        throwsA(isA<AturanException>()),
+      );
+    });
+
+    test('Jadwal baru ditolak selama masih ada denda belum lunas', () {
+      final j = duaKaliTidakHadir();
+      expect(service.alasanTidakBisaGantiJadwal(j), contains('Rp100.000'));
+
+      final semuaLunas = [
+        for (final t in j)
+          t.status == StatusKehadiran.tidakHadir ? service.tandaiLunas(t) : t,
+      ];
+      expect(service.alasanTidakBisaGantiJadwal(semuaLunas), isNull);
     });
   });
 
@@ -297,6 +388,13 @@ void main() {
       );
       final t2 = JadwalTugas.fromMap(t.toMap());
       expect(t.toMap()['tanggal'], '2026-12-02');
+      expect(t.toMap()['denda_lunas'], 0);
+      final lunas = JadwalTugas.fromMap(
+        t
+            .copyWith(status: StatusKehadiran.tidakHadir, dendaLunas: true)
+            .toMap(),
+      );
+      expect(lunas.dendaLunas, isTrue);
       expect(
         [t2.malamKe, t2.tanggal, t2.status, t2.penggantiId],
         [2, DateTime(2026, 12, 2), StatusKehadiran.digantikan, 9],

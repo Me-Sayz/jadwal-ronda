@@ -18,7 +18,9 @@ class DatabaseService {
   Database? _db;
 
   static const _namaFile = 'jadwal_ronda.db';
-  static const _versi = 1;
+
+  /// Versi 2: kolom denda_lunas di jadwal_tugas.
+  static const _versi = 2;
 
   /// Buka database sekali, lalu dipakai ulang.
   Future<Database> get db async {
@@ -32,6 +34,7 @@ class DatabaseService {
         version: _versi,
         onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
         onCreate: _buatTabel,
+        onUpgrade: _perbarui,
       ),
     );
     return _db!;
@@ -54,7 +57,8 @@ class DatabaseService {
         tanggal TEXT NOT NULL,
         anggota_id INTEGER NOT NULL REFERENCES anggota(id),
         status TEXT NOT NULL,
-        pengganti_id INTEGER REFERENCES anggota(id)
+        pengganti_id INTEGER REFERENCES anggota(id),
+        denda_lunas INTEGER NOT NULL DEFAULT 0
       )''');
     await db.execute('''
       CREATE TABLE permintaan_tukar (
@@ -67,6 +71,17 @@ class DatabaseService {
         setuju_target INTEGER NOT NULL,
         status TEXT NOT NULL
       )''');
+  }
+
+  /// HP yang sudah memasang versi lama: tambah kolom baru tanpa
+  /// menghapus data yang sudah ada.
+  Future<void> _perbarui(Database db, int versiLama, int versiBaru) async {
+    if (versiLama < 2) {
+      await db.execute(
+        'ALTER TABLE jadwal_tugas '
+        'ADD COLUMN denda_lunas INTEGER NOT NULL DEFAULT 0',
+      );
+    }
   }
 
   Future<void> tutup() async {

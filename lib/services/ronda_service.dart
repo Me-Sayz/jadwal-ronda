@@ -1,6 +1,7 @@
 import '../models/anggota.dart';
 import '../models/jadwal_tugas.dart';
 import '../models/permintaan_tukar.dart';
+import 'format.dart';
 import 'ronda_config.dart';
 
 /// Dilempar kalau sebuah aksi melanggar aturan bisnis.
@@ -262,17 +263,37 @@ class RondaService {
   // 3. Kehadiran
   // ---------------------------------------------------------------------
 
+  /// Malam [tugas] sudah tiba (hari ini atau sudah lewat)?
+  /// Kehadiran malam yang belum terjadi tidak boleh dicatat.
+  bool sudahTiba(JadwalTugas tugas, DateTime sekarang) =>
+      formatTanggal(tugas.tanggal).compareTo(formatTanggal(sekarang)) <= 0;
+
   /// Catat status kehadiran [tugas]. Mengembalikan baris yang sudah diubah.
   ///
-  /// Aturan: status "digantikan" wajib punya pengganti, pengganti tidak
-  /// boleh dirinya sendiri, dan tidak boleh orang yang malam itu sudah
-  /// bertugas.
+  /// Aturan:
+  /// - malamnya harus sudah tiba (tidak bisa mencatat malam besok),
+  /// - denda yang sudah lunas tidak boleh berubah diam-diam,
+  /// - "digantikan" wajib punya pengganti, bukan dirinya sendiri, dan
+  ///   bukan orang yang malam itu sudah bertugas.
   JadwalTugas catatKehadiran({
     required List<JadwalTugas> jadwal,
     required JadwalTugas tugas,
     required StatusKehadiran status,
+    required DateTime sekarang,
     int? penggantiId,
   }) {
+    if (tugas.dendaLunas) {
+      throw const AturanException(
+        'Denda malam ini sudah lunas. Batalkan tanda lunas di Rekap Denda '
+        'dulu kalau kehadirannya mau diubah.',
+      );
+    }
+    if (status != StatusKehadiran.belumDicatat && !sudahTiba(tugas, sekarang)) {
+      throw AturanException(
+        'Malam ke-${tugas.malamKe} belum tiba. Kehadiran baru bisa dicatat '
+        'mulai tanggal ${formatTanggal(tugas.tanggal)}.',
+      );
+    }
     if (status != StatusKehadiran.digantikan) {
       return tugas.copyWith(status: status, hapusPengganti: true);
     }
@@ -294,6 +315,24 @@ class RondaService {
     return tugas.copyWith(status: status, penggantiId: penggantiId);
   }
 
+  /// Malam sebelum/sesudah [malamKe] tempat [anggotaId] bertugas.
+  /// Dipakai layar untuk memberi keterangan saat memilih pengganti
+  /// (pengganti darurat tetap boleh, tapi pengurus perlu tahu).
+  List<int> malamTugasBerdekatan(
+    List<JadwalTugas> jadwal,
+    int malamKe,
+    int anggotaId,
+  ) => [
+    for (final m in [malamKe - 1, malamKe + 1])
+      if (tugasMalam(jadwal, m).any(
+        (j) =>
+            (j.anggotaId == anggotaId &&
+                j.status != StatusKehadiran.digantikan) ||
+            j.penggantiId == anggotaId,
+      ))
+        m,
+  ];
+
   // ---------------------------------------------------------------------
   // 4. Denda
   // ---------------------------------------------------------------------
@@ -304,6 +343,21 @@ class RondaService {
       tugas.status == StatusKehadiran.tidakHadir
       ? RondaConfig.dendaTidakHadir
       : 0;
+
+  /// Denda yang BELUM dibayar untuk satu baris jadwal.
+  int sisaDendaUntuk(JadwalTugas tugas) =>
+      tugas.dendaLunas ? 0 : dendaUntuk(tugas);
+
+  /// Tandai denda [tugas] sudah dibayar (atau batalkan dengan
+  /// [lunas] = false kalau salah tekan).
+  JadwalTugas tandaiLunas(JadwalTugas tugas, {bool lunas = true}) {
+    if (dendaUntuk(tugas) == 0) {
+      throw const AturanException(
+        'Hanya anggota yang tidak hadir tanpa pengganti yang punya denda.',
+      );
+    }
+    return tugas.copyWith(dendaLunas: lunas);
+  }
 
   /// Total denda satu anggota.
   int totalDendaAnggota(List<JadwalTugas> jadwal, int anggotaId) => jadwal
@@ -320,7 +374,32 @@ class RondaService {
     return rekap;
   }
 
-  /// Total seluruh denda.
+  /// Rekap sisa: anggotaId -> denda yang belum dibayar.
+  /// Anggota yang sudah lunas semua tidak dimasukkan.
+  Map<int, int> rekapSisaDenda(List<JadwalTugas> jadwal) {
+    final rekap = <int, int>{};
+    for (final j in jadwal) {
+      final d = sisaDendaUntuk(j);
+      if (d > 0) rekap[j.anggotaId] = (rekap[j.anggotaId] ?? 0) + d;
+    }
+    return rekap;
+  }
+
+  /// Total seluruh denda (yang sudah dan belum dibayar).
   int totalDenda(List<JadwalTugas> jadwal) =>
       jadwal.fold(0, (total, j) => total + dendaUntuk(j));
+
+  /// Total denda yang belum dibayar.
+  int totalSisaDenda(List<JadwalTugas> jadwal) =>
+      jadwal.fold(0, (total, j) => total + sisaDendaUntuk(j));
+
+  /// Membuat jadwal baru menghapus jadwal lama beserta catatan dendanya.
+  /// Supaya denda yang belum dibayar tidak hilang, jadwal baru ditolak
+  /// selama masih ada sisa denda.
+  String? alasanTidakBisaGantiJadwal(List<JadwalTugas> jadwalLama) {
+    final sisa = totalSisaDenda(jadwalLama);
+    if (sisa == 0) return null;
+    return 'Masih ada denda belum lunas sebesar ${formatRupiah(sisa)}. '
+        'Tandai lunas dulu di Rekap Denda supaya catatannya tidak hilang.';
+  }
 }

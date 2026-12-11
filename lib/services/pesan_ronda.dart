@@ -13,19 +13,26 @@ DateTime waktuPengingat(DateTime tanggalRonda) => DateTime(
   RondaConfig.jamPengingat,
 );
 
+/// Berapa malam ke depan yang pengingatnya dipasang sekaligus.
+/// Tidak perlu semua (jadwal bisa sampai 365 malam): setiap kali aplikasi
+/// dibuka atau jadwal berubah, daftar ini diperbarui lagi.
+const maksPengingat = 14;
+
 /// Daftar pengingat yang perlu dijadwalkan: malamKe -> waktu pengingat.
 /// Hanya yang waktunya masih di depan [sekarang] (yang sudah lewat
-/// tidak perlu dijadwalkan lagi).
+/// tidak perlu dijadwalkan lagi), dan paling banyak [maks] malam terdekat.
 Map<int, DateTime> daftarPengingat(
   List<JadwalTugas> jadwal,
-  DateTime sekarang,
-) {
-  final hasil = <int, DateTime>{};
+  DateTime sekarang, {
+  int maks = maksPengingat,
+}) {
+  final semua = <int, DateTime>{};
   for (final j in jadwal) {
     final waktu = waktuPengingat(j.tanggal);
-    if (waktu.isAfter(sekarang)) hasil[j.malamKe] = waktu;
+    if (waktu.isAfter(sekarang)) semua[j.malamKe] = waktu;
   }
-  return hasil;
+  final malam = semua.keys.toList()..sort();
+  return {for (final m in malam.take(maks)) m: semua[m]!};
 }
 
 /// Isi notifikasi: daftar nama yang bertugas malam itu.

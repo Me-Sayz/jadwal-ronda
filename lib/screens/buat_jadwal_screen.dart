@@ -52,8 +52,8 @@ class _BuatJadwalScreenState extends State<BuatJadwalScreen> {
         context,
         judul: 'Ganti jadwal lama?',
         pesan:
-            'Jadwal lama beserta catatan kehadiran, denda, dan permintaan '
-            'tukarnya akan dihapus.',
+            'Jadwal lama beserta catatan kehadiran, riwayat denda yang sudah '
+            'lunas, dan permintaan tukarnya akan dihapus.',
         tombolYa: 'Ganti',
       );
       if (!yakin || !mounted) return;
@@ -75,6 +75,7 @@ class _BuatJadwalScreenState extends State<BuatJadwalScreen> {
     final p = context.watch<RondaProvider>();
     final aktif = p.anggotaAktif.length;
     final cukup = aktif >= RondaConfig.minimalAnggotaAktif;
+    final alasanDenda = p.service.alasanTidakBisaGantiJadwal(p.jadwal);
     final tema = Theme.of(context);
 
     return Scaffold(
@@ -100,6 +101,17 @@ class _BuatJadwalScreenState extends State<BuatJadwalScreen> {
                 ),
               ),
             ),
+            if (alasanDenda != null) ...[
+              const SizedBox(height: 8),
+              Card(
+                color: tema.colorScheme.errorContainer,
+                child: ListTile(
+                  leading: const Icon(Icons.money_off),
+                  title: const Text('Ada denda belum lunas'),
+                  subtitle: Text(alasanDenda),
+                ),
+              ),
+            ],
             const SizedBox(height: 16),
             ListTile(
               shape: RoundedRectangleBorder(
@@ -124,7 +136,9 @@ class _BuatJadwalScreenState extends State<BuatJadwalScreen> {
             ),
             const SizedBox(height: 24),
             FilledButton.icon(
-              onPressed: _menyimpan || !cukup ? null : _simpan,
+              onPressed: _menyimpan || !cukup || alasanDenda != null
+                  ? null
+                  : _simpan,
               icon: const Icon(Icons.auto_awesome),
               label: const Text('Buat jadwal bergilir'),
             ),

@@ -34,6 +34,16 @@ Future<bool> jalankanAksi(
   return false;
 }
 
+/// SnackBar pesan singkat (merah kalau [error]).
+void tampilkanPesan(BuildContext context, String pesan, {bool error = false}) {
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      content: Text(pesan),
+      backgroundColor: error ? Theme.of(context).colorScheme.error : null,
+    ),
+  );
+}
+
 /// Dialog "yakin?" sederhana.
 Future<bool> konfirmasi(
   BuildContext context, {
