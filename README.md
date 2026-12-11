@@ -36,7 +36,14 @@ Aplikasi Flutter untuk mengatur jadwal ronda malam warga: anggota bertugas bergi
 
 ## Unduh APK
 
-APK siap pasang: [jadwal_ronda-1.0.0-release.apk](https://github.com/Me-Sayz/jadwal-ronda/releases/download/v1.0.0/jadwal_ronda-1.0.0-release.apk) (halaman [Releases v1.0.0](https://github.com/Me-Sayz/jadwal-ronda/releases/tag/v1.0.0)). Unduh di HP Android, buka file-nya, lalu izinkan pemasangan dari sumber ini.
+Ada dua file di halaman [Releases v1.0.0](https://github.com/Me-Sayz/jadwal-ronda/releases/tag/v1.0.0):
+
+| File | Untuk | Ukuran |
+|---|---|---|
+| [jadwal_ronda-1.0.0-arm64.apk](https://github.com/Me-Sayz/jadwal-ronda/releases/download/v1.0.0/jadwal_ronda-1.0.0-arm64.apk) | HP Android 64-bit (hampir semua HP sejak sekitar 2017), Android 7.0 ke atas | 18 MB |
+| [jadwal_ronda-1.0.0-emulator-x86_64.apk](https://github.com/Me-Sayz/jadwal-ronda/releases/download/v1.0.0/jadwal_ronda-1.0.0-emulator-x86_64.apk) | Emulator Android di laptop/PC | 19 MB |
+
+Unduh di HP Android, buka file-nya, lalu izinkan pemasangan dari sumber ini.
 
 ## Cara menjalankan
 
@@ -48,7 +55,9 @@ cd jadwal-ronda
 flutter pub get
 flutter run                 # jalankan di HP/emulator yang tersambung
 flutter test                # 29 test
-flutter build apk --release # hasil: build/app/outputs/flutter-apk/app-release.apk
+flutter build apk --release --split-per-abi --target-platform android-arm64,android-x64
+                            # hasil: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk (HP)
+                            #        build/app/outputs/flutter-apk/app-x86_64-release.apk (emulator)
 ```
 
 APK release ditandatangani dengan debug key, jadi bisa langsung dipasang ke HP (sideload) untuk uji coba, tapi bukan untuk Play Store.
