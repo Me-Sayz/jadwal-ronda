@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/icon/logo.png" width="128" alt="Logo Jadwal Ronda"></p>
+
 # Jadwal Ronda dan Piket
 
 Aplikasi Flutter untuk mengatur jadwal ronda malam warga: anggota bertugas bergilir, bisa tukar jadwal dengan aturan, kehadiran dicatat, dan denda dihitung otomatis.
