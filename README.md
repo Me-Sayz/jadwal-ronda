@@ -42,12 +42,12 @@ Aplikasi Flutter untuk mengatur jadwal ronda malam warga: anggota bertugas bergi
 
 ## Unduh APK
 
-Ada dua file di halaman [Releases v1.1.0](https://github.com/Me-Sayz/jadwal-ronda/releases/tag/v1.1.0):
+Ada dua file di halaman [Releases v1.0.0](https://github.com/Me-Sayz/jadwal-ronda/releases/tag/v1.0.0):
 
 | File | Untuk | Ukuran |
 |---|---|---|
-| [jadwal_ronda-1.1.0-arm64.apk](https://github.com/Me-Sayz/jadwal-ronda/releases/download/v1.1.0/jadwal_ronda-1.1.0-arm64.apk) | HP Android 64-bit (hampir semua HP sejak sekitar 2017), Android 7.0 ke atas | 18 MB |
-| [jadwal_ronda-1.1.0-emulator-x86_64.apk](https://github.com/Me-Sayz/jadwal-ronda/releases/download/v1.1.0/jadwal_ronda-1.1.0-emulator-x86_64.apk) | Emulator Android di laptop/PC | 19 MB |
+| [jadwal_ronda-1.0.0-arm64.apk](https://github.com/Me-Sayz/jadwal-ronda/releases/download/v1.0.0/jadwal_ronda-1.0.0-arm64.apk) | HP Android 64-bit (hampir semua HP sejak sekitar 2017), Android 7.0 ke atas | 18 MB |
+| [jadwal_ronda-1.0.0-emulator-x86_64.apk](https://github.com/Me-Sayz/jadwal-ronda/releases/download/v1.0.0/jadwal_ronda-1.0.0-emulator-x86_64.apk) | Emulator Android di laptop/PC | 19 MB |
 
 Unduh di HP Android, buka file-nya, lalu izinkan pemasangan dari sumber ini.
 
