@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'screens/dashboard_screen.dart';
 import 'screens/detail_malam_screen.dart';
 import 'services/database_service.dart';
 import 'services/notifikasi_service.dart';
+import 'services/pesan_ronda.dart';
 import 'services/ronda_provider.dart';
 import 'tema/tema_controller.dart';
 import 'tema/tema_papan.dart';
@@ -23,8 +25,15 @@ Future<void> main() async {
   final notifikasi = NotifikasiService(onBukaMalam: _bukaMalam);
   await notifikasi.init();
 
-  final provider = RondaProvider(DatabaseService(), notifikasi: notifikasi)
-    ..muat();
+  // Jam pengingat pilihan pengurus (bawaan 17.00), disimpan di HP.
+  final prefs = await SharedPreferences.getInstance();
+  const kunciJam = 'jam_pengingat';
+  final provider = RondaProvider(
+    DatabaseService(),
+    notifikasi: notifikasi,
+    jamPengingat: JamPengingat.baca(prefs.getString(kunciJam)),
+    simpanJamPengingat: (j) async => prefs.setString(kunciJam, j.simpan()),
+  )..muat();
   // Pilihan tema dibaca sebelum runApp supaya layar pertama sudah benar.
   final tema = await TemaController.muat();
   runApp(

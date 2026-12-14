@@ -19,7 +19,7 @@ Aplikasi Flutter untuk mengatur jadwal ronda malam warga: anggota bertugas bergi
 - **Detail malam:** catat kehadiran tiap petugas: *hadir*, *digantikan* (wajib pilih pengganti, tidak didenda), atau *tidak hadir* (didenda Rp50.000). Malam yang belum tiba belum bisa dicatat.
 - **Tukar jadwal:** diajukan, lalu harus disetujui **kedua pihak**. Tukar ditolak kalau membuat satu nama muncul dua kali di satu malam, atau membuat seseorang bertugas dua malam berturut-turut.
 - **Rekap denda:** total denda per anggota, **sudah dibayar**, dan **sisa**. Tiap denda bisa ditandai *lunas* (atau dibatalkan kalau salah tekan).
-- **Bonus, pengingat sore hari:** notifikasi pukul 17.00 di hari ronda. Diketuk, langsung membuka malam itu. Dari sana jadwal bisa dibagikan ke grup WhatsApp dengan tombol *Bagikan*.
+- **Bonus, pengingat sore hari:** notifikasi otomatis pukul 17.00 di hari ronda; jamnya bisa diubah lewat menu *Jam Pengingat* di dashboard. Diketuk, langsung membuka malam itu. Dari sana jadwal bisa dibagikan ke grup WhatsApp dengan tombol *Bagikan*.
 - **Tampilan "papan pos ronda", tema terang dan gelap:** terang seperti papan kayu dengan kertas tempel, gelap seperti papan tulis kapur. Awalnya mengikuti pengaturan HP; ketuk ikon bulan/matahari di kanan atas dashboard untuk langsung berganti, dan pilihan itu tersimpan.
 - Setiap layar menangani kondisi **kosong**, **loading**, dan **error**.
 
@@ -67,7 +67,7 @@ git clone https://github.com/Me-Sayz/jadwal-ronda.git
 cd jadwal-ronda
 flutter pub get
 flutter run                 # jalankan di HP/emulator yang tersambung
-flutter test                # 44 test
+flutter test                # 49 test
 flutter build apk --release --split-per-abi --target-platform android-arm64,android-x64
                             # hasil: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk (HP)
                             #        build/app/outputs/flutter-apk/app-x86_64-release.apk (emulator)
@@ -81,7 +81,7 @@ Cara mencoba alur utama:
 3. Buka satu malam, lalu ketuk nama untuk mencatat kehadiran.
 4. **Tukar jadwal:** ajukan, lalu setujui dari kedua pihak.
 5. **Rekap denda:** lihat total dan sisa, ketuk nama anggota, lalu *Tandai lunas* untuk denda yang sudah dibayar.
-6. Di Detail malam, ikon **lonceng** memunculkan notifikasi pengingat sekarang juga (untuk demo, tanpa menunggu jam 17.00). Ikon **share** membagikan jadwal ke WA.
+6. Di Detail malam, ikon **lonceng** memunculkan notifikasi pengingat sekarang juga (untuk demo, tanpa menunggu jam pengingat). Ikon **share** membagikan jadwal ke WA.
 
 ## Struktur kode
 
@@ -110,14 +110,14 @@ Anggota aktif diurutkan menurut nomor urut, jumlahnya `N`. Malam ke-`n` (dihitun
 
 ## Pengujian
 
-`flutter test` menjalankan **44 test**, semuanya lulus. `flutter analyze` tidak menemukan masalah.
+`flutter test` menjalankan **49 test**, semuanya lulus. `flutter analyze` tidak menemukan masalah.
 
 Tiga contoh uji dari soal halaman 24 ada di `test/ronda_service_test.dart`, grup *Contoh uji dari soal*:
 1. 12 anggota: anggota 1 bertugas di malam 1, 4, 7.
 2. Anggota 1 (malam 4) tukar dengan anggota 5 (malam 2): **ditolak**, karena anggota 1 jadi bertugas di malam 1 dan 2 berturut-turut.
 3. Tidak hadir 2 kali tanpa pengganti: denda Rp100.000.
 
-Selain itu ada test rotasi, tukar jadwal, kehadiran (termasuk malam yang belum tiba), denda dan pelunasannya, migrasi database versi 1 ke 2, validasi form, model, provider dengan database SQLite sungguhan (in-memory), alur tambah anggota di UI, fungsi pengingat, serta penyimpanan dan pergantian tema terang/gelap.
+Selain itu ada test rotasi, tukar jadwal, kehadiran (termasuk malam yang belum tiba), denda dan pelunasannya, migrasi database versi 1 ke 2, validasi form, model, provider dengan database SQLite sungguhan (in-memory), alur tambah anggota di UI, fungsi pengingat dan pengaturan jamnya, serta penyimpanan dan pergantian tema terang/gelap.
 
 ## Mengubah aturan
 
@@ -141,7 +141,7 @@ Ubah satu baris, lalu jalankan `flutter test`. Minimal anggota aktif (`2 × angg
 6. **Pengganti** harus anggota yang malam itu belum bertugas. Anggota yang digantikan tidak didenda. Aturan "tidak boleh dua malam berturut-turut" berlaku untuk **jadwal dan tukar jadwal**, tidak untuk pengganti darurat: dengan 12 anggota, semua calon pengganti pasti bertugas di malam sebelum atau sesudahnya, jadi kalau dilarang, tidak ada yang bisa menggantikan. Calon seperti itu diberi keterangan merah di pilihan pengganti.
 7. **Anggota yang sudah punya jadwal tidak bisa dihapus**, supaya riwayat dan rekap denda tidak rusak. Anggota bisa dinonaktifkan; ia tidak ikut jadwal berikutnya.
 8. **Kehadiran dicatat pada hari ronda atau sesudahnya.** Malam yang belum tiba tidak bisa dicatat. Kehadiran yang dendanya sudah lunas tidak bisa diubah sebelum tanda lunasnya dibatalkan.
-9. **Pengingat (bonus)** muncul di HP pengurus pukul 17.00 pada hari ronda, berisi nama petugas malam itu. Pengurus lalu membagikannya ke grup WA dengan tombol *Bagikan*. Notifikasi memakai mode *inexact* Android, jadi bisa meleset beberapa menit, tapi tidak perlu izin alarm khusus. Yang dipasang hanya 14 malam terdekat (bukan seluruh jadwal, yang bisa sampai 365 malam), dan diperbarui setiap aplikasi dibuka, setiap jadwal berubah, dan setelah HP restart.
+9. **Pengingat (bonus)** muncul otomatis di HP pengurus pada hari ronda, bawaannya pukul 17.00, berisi nama petugas malam itu. Jamnya bisa diganti lewat menu *Jam Pengingat* (pemilih jam 24 jam); pilihan disimpan di HP dan semua pengingat langsung dijadwalkan ulang. Kalau jam baru sudah lewat untuk hari ini, pengingat hari ini tidak dikirim, mulai berlaku besok. Pengurus lalu membagikannya ke grup WA dengan tombol *Bagikan*. Notifikasi memakai mode *inexact* Android, jadi bisa meleset beberapa menit, tapi tidak perlu izin alarm khusus. Yang dipasang hanya 14 malam terdekat (bukan seluruh jadwal, yang bisa sampai 365 malam), dan diperbarui setiap aplikasi dibuka, setiap jadwal berubah, dan setelah HP restart.
 
 ## Pengembangan berikutnya
 

@@ -52,4 +52,16 @@ void main() {
       expect(provider.anggota.single.urutan, 1);
     },
   );
+
+  testWidgets('Menu Jam Pengingat membuka pemilih jam 24 jam', (tester) async {
+    final provider = RondaProvider(FakeDatabaseService());
+    await provider.muat();
+    await tester.pumpWidget(JadwalRondaApp(provider: provider));
+
+    await tester.scrollUntilVisible(find.text('Jam Pengingat'), 200);
+    expect(find.textContaining('pukul 17.00'), findsOneWidget);
+    await tester.tap(find.text('Jam Pengingat'));
+    await tester.pumpAndSettle();
+    expect(find.text('Jam pengingat di hari ronda'), findsOneWidget);
+  });
 }

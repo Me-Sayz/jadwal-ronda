@@ -62,4 +62,38 @@ void main() {
     expect(formatRupiah(50000), 'Rp50.000');
     expect(formatRupiah(1250000), 'Rp1.250.000');
   });
+
+  group('Jam pengingat bisa diubah pengurus', () {
+    test('Format, simpan, dan baca jam pengingat', () {
+      const j = JamPengingat(7, 5);
+      expect(j.label, '07.05');
+      expect(JamPengingat.baca(j.simpan()), j);
+      expect(JamPengingat.bawaan.label, '17.00');
+    });
+
+    test('Nilai tersimpan yang kosong atau rusak kembali ke 17.00', () {
+      for (final rusak in [null, '', 'abc', '25:00', '7:61', '7']) {
+        expect(JamPengingat.baca(rusak), JamPengingat.bawaan, reason: '$rusak');
+      }
+    });
+
+    test('Pengingat dipasang sesuai jam pilihan', () {
+      final jadwal = [
+        for (var malam = 1; malam <= 2; malam++)
+          JadwalTugas(
+            malamKe: malam,
+            tanggal: DateTime(2026, 12, 10 + malam), // 11, 12 Des
+            anggotaId: 1,
+          ),
+      ];
+      // 11 Des pukul 18.00: jam 17.00 sudah lewat, tapi 19.30 belum.
+      final hasil = daftarPengingat(
+        jadwal,
+        DateTime(2026, 12, 11, 18),
+        jam: const JamPengingat(19, 30),
+      );
+      expect(hasil.keys, [1, 2]);
+      expect(hasil[1], DateTime(2026, 12, 11, 19, 30));
+    });
+  });
 }

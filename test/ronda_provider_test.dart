@@ -5,6 +5,8 @@ import 'package:jadwal_ronda/models/anggota.dart';
 import 'package:jadwal_ronda/models/jadwal_tugas.dart';
 import 'package:jadwal_ronda/models/permintaan_tukar.dart';
 import 'package:jadwal_ronda/services/database_service.dart';
+import 'package:jadwal_ronda/services/notifikasi_service.dart';
+import 'package:jadwal_ronda/services/pesan_ronda.dart';
 import 'package:jadwal_ronda/services/ronda_provider.dart';
 import 'package:jadwal_ronda/services/ronda_service.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -228,4 +230,48 @@ void main() {
     await baru.tutup();
     folder.deleteSync(recursive: true);
   });
+
+  test(
+    'Ubah jam pengingat: tersimpan dan pengingat dijadwalkan ulang',
+    () async {
+      final notif = _NotifikasiPalsu();
+      JamPengingat? tersimpan;
+      final p = RondaProvider(
+        db,
+        notifikasi: notif,
+        jam: () => DateTime(2026, 12, 3, 22),
+        simpanJamPengingat: (j) async => tersimpan = j,
+      );
+      await p.muat();
+      for (var i = 1; i <= 8; i++) {
+        await p.tambahAnggota(
+          Anggota(nama: 'Anggota $i', noHp: '08120000000$i', urutan: i),
+        );
+      }
+      await p.buatJadwal(DateTime(2026, 12, 4), 3);
+      await pumpEventQueue();
+      expect(notif.terakhir!.values.first, DateTime(2026, 12, 4, 17));
+
+      await p.ubahJamPengingat(const JamPengingat(19, 30));
+      await pumpEventQueue();
+
+      expect(p.jamPengingat, const JamPengingat(19, 30));
+      expect(tersimpan, const JamPengingat(19, 30));
+      expect(notif.terakhir!.keys, [1, 2, 3]);
+      expect(notif.terakhir![1], DateTime(2026, 12, 4, 19, 30));
+    },
+  );
+}
+
+/// Pengganti plugin notifikasi: hanya mencatat apa yang dijadwalkan.
+class _NotifikasiPalsu extends NotifikasiService {
+  _NotifikasiPalsu() : super(onBukaMalam: (_) {});
+
+  Map<int, DateTime>? terakhir;
+
+  @override
+  Future<void> jadwalkanUlang(
+    Map<int, DateTime> pengingat,
+    List<String> Function(int malamKe) namaPetugas,
+  ) async => terakhir = pengingat;
 }

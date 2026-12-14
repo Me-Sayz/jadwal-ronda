@@ -5,7 +5,6 @@ import 'package:share_plus/share_plus.dart';
 import '../models/jadwal_tugas.dart';
 import '../services/format.dart';
 import '../services/pesan_ronda.dart';
-import '../services/ronda_config.dart';
 import '../services/ronda_provider.dart';
 import '../widgets/aksi.dart';
 import '../widgets/state_view.dart';
@@ -43,7 +42,7 @@ class DetailMalamScreen extends StatelessWidget {
         content: Text(
           berhasil
               ? 'Notifikasi dikirim. Aslinya muncul otomatis pukul '
-                    '${RondaConfig.jamPengingat}.00 di hari ronda.'
+                    '${p.jamPengingat.label} di hari ronda.'
               : 'Notifikasi tidak aktif. Cek izin notifikasi aplikasi.',
         ),
       ),

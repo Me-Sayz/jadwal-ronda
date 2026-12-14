@@ -5,12 +5,56 @@ import 'ronda_config.dart';
 /// Aturan bonus notifikasi + teks yang dibagikan. Dart murni (tanpa
 /// widget dan tanpa plugin), jadi bisa diuji dengan unit test.
 
-/// Jam pengingat di hari ronda, misalnya 11 Des 2026 pukul 17.00.
-DateTime waktuPengingat(DateTime tanggalRonda) => DateTime(
+/// Jam berapa pengingat muncul di hari ronda, misalnya 17.00.
+/// Bisa diubah pengurus lewat menu "Jam pengingat" di dashboard.
+class JamPengingat {
+  const JamPengingat(this.jam, [this.menit = 0])
+    : assert(jam >= 0 && jam < 24),
+      assert(menit >= 0 && menit < 60);
+
+  final int jam;
+  final int menit;
+
+  /// Bawaan sesuai RondaConfig (17.00).
+  static const bawaan = JamPengingat(RondaConfig.jamPengingat);
+
+  /// Format Indonesia: 17.00, 07.05.
+  String get label =>
+      '${jam.toString().padLeft(2, '0')}.${menit.toString().padLeft(2, '0')}';
+
+  /// Untuk disimpan: "17:00".
+  String simpan() => '$jam:$menit';
+
+  /// Kebalikan [simpan]. Nilai rusak atau kosong -> jam bawaan.
+  static JamPengingat baca(String? teks) {
+    final bagian = teks?.split(':');
+    if (bagian == null || bagian.length != 2) return bawaan;
+    final j = int.tryParse(bagian[0]);
+    final m = int.tryParse(bagian[1]);
+    if (j == null || m == null || j < 0 || j > 23 || m < 0 || m > 59) {
+      return bawaan;
+    }
+    return JamPengingat(j, m);
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is JamPengingat && other.jam == jam && other.menit == menit;
+
+  @override
+  int get hashCode => Object.hash(jam, menit);
+}
+
+/// Waktu pengingat di hari ronda, misalnya 11 Des 2026 pukul 17.00.
+DateTime waktuPengingat(
+  DateTime tanggalRonda, [
+  JamPengingat jam = JamPengingat.bawaan,
+]) => DateTime(
   tanggalRonda.year,
   tanggalRonda.month,
   tanggalRonda.day,
-  RondaConfig.jamPengingat,
+  jam.jam,
+  jam.menit,
 );
 
 /// Berapa malam ke depan yang pengingatnya dipasang sekaligus.
@@ -24,11 +68,12 @@ const maksPengingat = 14;
 Map<int, DateTime> daftarPengingat(
   List<JadwalTugas> jadwal,
   DateTime sekarang, {
+  JamPengingat jam = JamPengingat.bawaan,
   int maks = maksPengingat,
 }) {
   final semua = <int, DateTime>{};
   for (final j in jadwal) {
-    final waktu = waktuPengingat(j.tanggal);
+    final waktu = waktuPengingat(j.tanggal, jam);
     if (waktu.isAfter(sekarang)) semua[j.malamKe] = waktu;
   }
   final malam = semua.keys.toList()..sort();

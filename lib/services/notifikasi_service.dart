@@ -99,7 +99,7 @@ class NotifikasiService {
   }
 
   /// Untuk demo: tampilkan pengingat malam itu SEKARANG, tanpa menunggu
-  /// jam 17.00.
+  /// jam pengingat.
   Future<bool> tampilkanSekarang(int malamKe, List<String> namaPetugas) async {
     if (!_siap) return false;
     await _plugin.show(

@@ -21,6 +21,8 @@ class RondaProvider extends ChangeNotifier {
     this.service = const RondaService(),
     this.notifikasi,
     this.jam = DateTime.now,
+    this._jamPengingat = JamPengingat.bawaan,
+    this.simpanJamPengingat,
   });
 
   final DatabaseService _db;
@@ -31,6 +33,22 @@ class RondaProvider extends ChangeNotifier {
 
   /// Sumber "sekarang". Di test bisa diganti tanggal tetap.
   final DateTime Function() jam;
+
+  /// Jam pengingat pilihan pengurus. Disimpan di HP lewat
+  /// [simpanJamPengingat] (SharedPreferences, lihat main.dart).
+  JamPengingat _jamPengingat;
+  JamPengingat get jamPengingat => _jamPengingat;
+  final Future<void> Function(JamPengingat jam)? simpanJamPengingat;
+
+  /// Ganti jam pengingat: disimpan, lalu SEMUA pengingat yang terpasang
+  /// dijadwalkan ulang ke jam baru.
+  Future<void> ubahJamPengingat(JamPengingat baru) async {
+    if (baru == _jamPengingat) return;
+    _jamPengingat = baru;
+    notifyListeners();
+    await simpanJamPengingat?.call(baru);
+    _perbaruiPengingat();
+  }
 
   List<Anggota> _anggota = [];
   List<JadwalTugas> _jadwal = [];
@@ -80,7 +98,7 @@ class RondaProvider extends ChangeNotifier {
     _perbaruiPengingat();
   }
 
-  /// Jadwal berubah -> pengingat jam 17.00 dijadwalkan ulang.
+  /// Jadwal atau jam pengingat berubah -> pengingat dijadwalkan ulang.
   ///
   /// Sengaja TIDAK ditunggu (tidak di-await): layar langsung selesai,
   /// pengingat diurus di belakang. Kalau pengurus mengetuk beberapa kali
@@ -101,7 +119,7 @@ class RondaProvider extends ChangeNotifier {
       _perluJadwalUlang = false;
       try {
         await notifikasi!.jadwalkanUlang(
-          daftarPengingat(_jadwal, jam()),
+          daftarPengingat(_jadwal, jam(), jam: _jamPengingat),
           namaPetugasMalam,
         );
       } catch (e) {

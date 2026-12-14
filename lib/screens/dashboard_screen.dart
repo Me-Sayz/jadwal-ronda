@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import '../services/ronda_config.dart';
 import '../services/ronda_provider.dart';
 import '../services/format.dart';
+import '../services/pesan_ronda.dart';
+import '../widgets/aksi.dart';
 import '../tema/tema_controller.dart';
 import '../tema/tema_papan.dart';
 import '../widgets/state_view.dart';
@@ -19,6 +21,32 @@ class DashboardScreen extends StatelessWidget {
 
   void _buka(BuildContext context, Widget layar) =>
       Navigator.push(context, MaterialPageRoute(builder: (_) => layar));
+
+  /// Pemilih jam (format 24 jam). Setelah dipilih, semua pengingat
+  /// dijadwalkan ulang ke jam baru.
+  Future<void> _pilihJamPengingat(BuildContext context, RondaProvider p) async {
+    final sekarang = p.jamPengingat;
+    final dipilih = await showTimePicker(
+      context: context,
+      helpText: 'Jam pengingat di hari ronda',
+      cancelText: 'Batal',
+      confirmText: 'Simpan',
+      initialTime: TimeOfDay(hour: sekarang.jam, minute: sekarang.menit),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+        child: child!,
+      ),
+    );
+    if (dipilih == null || !context.mounted) return;
+    final baru = JamPengingat(dipilih.hour, dipilih.minute);
+    await jalankanAksi(
+      context,
+      () => p.ubahJamPengingat(baru),
+      pesanSukses:
+          'Pengingat sekarang muncul pukul ${baru.label} '
+          'di hari ronda.',
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -88,6 +116,14 @@ class DashboardScreen extends StatelessWidget {
                     ? 'Ajukan dan setujui tukar jadwal'
                     : '${p.permintaanMenunggu.length} permintaan menunggu',
                 onTap: () => _buka(context, const TukarScreen()),
+              ),
+              _Menu(
+                ikon: Icons.notifications_active_outlined,
+                judul: 'Jam Pengingat',
+                sub:
+                    'Notifikasi otomatis pukul ${p.jamPengingat.label} '
+                    'di hari ronda',
+                onTap: () => _pilihJamPengingat(context, p),
               ),
               _Menu(
                 ikon: Icons.receipt_long,

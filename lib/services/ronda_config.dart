@@ -17,7 +17,8 @@ class RondaConfig {
   /// yang berbeda, jadi angka ini otomatis ikut berubah.
   static int get minimalAnggotaAktif => 2 * anggotaPerMalam;
 
-  /// Jam notifikasi pengingat (bonus) di HP pengurus, pada hari ronda.
-  /// 17 berarti pukul 17.00.
+  /// Jam BAWAAN notifikasi pengingat (bonus) di HP pengurus, pada hari
+  /// ronda. 17 berarti pukul 17.00. Pengurus bisa mengubahnya di aplikasi
+  /// (menu "Jam pengingat"); angka ini dipakai sebelum pernah diubah.
   static const int jamPengingat = 17;
 }
