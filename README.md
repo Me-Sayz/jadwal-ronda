@@ -20,7 +20,7 @@ Aplikasi Flutter untuk mengatur jadwal ronda malam warga: anggota bertugas bergi
 - **Tukar jadwal:** diajukan, lalu harus disetujui **kedua pihak**. Tukar ditolak kalau membuat satu nama muncul dua kali di satu malam, atau membuat seseorang bertugas dua malam berturut-turut.
 - **Rekap denda:** total denda per anggota, **sudah dibayar**, dan **sisa**. Tiap denda bisa ditandai *lunas* (atau dibatalkan kalau salah tekan).
 - **Bonus, pengingat sore hari:** notifikasi pukul 17.00 di hari ronda. Diketuk, langsung membuka malam itu. Dari sana jadwal bisa dibagikan ke grup WhatsApp dengan tombol *Bagikan*.
-- **Tampilan "papan pos ronda", tema terang dan gelap:** terang seperti papan kayu dengan kertas tempel, gelap seperti papan tulis kapur. Pilih *Ikuti sistem / Terang / Gelap* dari ikon di kanan atas dashboard; pilihan tersimpan.
+- **Tampilan "papan pos ronda", tema terang dan gelap:** terang seperti papan kayu dengan kertas tempel, gelap seperti papan tulis kapur. Awalnya mengikuti pengaturan HP; ketuk ikon bulan/matahari di kanan atas dashboard untuk langsung berganti, dan pilihan itu tersimpan.
 - Setiap layar menangani kondisi **kosong**, **loading**, dan **error**.
 
 ## Screenshot
@@ -67,7 +67,7 @@ git clone https://github.com/Me-Sayz/jadwal-ronda.git
 cd jadwal-ronda
 flutter pub get
 flutter run                 # jalankan di HP/emulator yang tersambung
-flutter test                # 43 test
+flutter test                # 44 test
 flutter build apk --release --split-per-abi --target-platform android-arm64,android-x64
                             # hasil: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk (HP)
                             #        build/app/outputs/flutter-apk/app-x86_64-release.apk (emulator)
@@ -110,7 +110,7 @@ Anggota aktif diurutkan menurut nomor urut, jumlahnya `N`. Malam ke-`n` (dihitun
 
 ## Pengujian
 
-`flutter test` menjalankan **43 test**, semuanya lulus. `flutter analyze` tidak menemukan masalah.
+`flutter test` menjalankan **44 test**, semuanya lulus. `flutter analyze` tidak menemukan masalah.
 
 Tiga contoh uji dari soal halaman 24 ada di `test/ronda_service_test.dart`, grup *Contoh uji dari soal*:
 1. 12 anggota: anggota 1 bertugas di malam 1, 4, 7.

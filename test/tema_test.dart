@@ -40,7 +40,18 @@ void main() {
     );
   });
 
-  testWidgets('Tombol tema di dashboard mengganti ke papan kapur', (
+  test(
+    'Balik tema: dari tampilan terang jadi gelap, lalu terang lagi',
+    () async {
+      final tema = TemaController();
+      await tema.balik(Brightness.light);
+      expect(tema.mode, ThemeMode.dark);
+      await tema.balik(Brightness.dark);
+      expect(tema.mode, ThemeMode.light);
+    },
+  );
+
+  testWidgets('Sekali ketuk tombol tema langsung ganti terang/gelap', (
     tester,
   ) async {
     final provider = RondaProvider(FakeDatabaseService());
@@ -51,12 +62,13 @@ void main() {
     BuildContext ctx() => tester.element(find.text('Menu'));
     expect(Theme.of(ctx()).brightness, Brightness.light);
 
-    await tester.tap(find.byTooltip('Tema tampilan'));
+    await tester.tap(find.byTooltip('Ganti ke tema gelap'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Gelap (papan kapur)'));
-    await tester.pumpAndSettle();
-
     expect(tema.mode, ThemeMode.dark);
     expect(Theme.of(ctx()).brightness, Brightness.dark);
+
+    await tester.tap(find.byTooltip('Ganti ke tema terang'));
+    await tester.pumpAndSettle();
+    expect(Theme.of(ctx()).brightness, Brightness.light);
   });
 }

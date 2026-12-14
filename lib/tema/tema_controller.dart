@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Pilihan tema: ikuti sistem, terang, atau gelap.
+/// Tema terang/gelap. Sebelum pengguna menekan tombol, tema mengikuti
+/// pengaturan HP (ThemeMode.system).
 /// Pilihan disimpan di SharedPreferences (penyimpanan kecil kunci-nilai di
 /// HP), jadi tetap sama saat aplikasi dibuka lagi. Tidak masuk database
 /// sqflite karena ini pengaturan tampilan, bukan data ronda.
@@ -33,41 +34,28 @@ class TemaController extends ChangeNotifier {
     await _simpan?.call(mode);
   }
 
-  static String label(ThemeMode m) => switch (m) {
-    ThemeMode.system => 'Ikuti sistem',
-    ThemeMode.light => 'Terang (papan kayu)',
-    ThemeMode.dark => 'Gelap (papan kapur)',
-  };
-
-  static IconData ikon(ThemeMode m) => switch (m) {
-    ThemeMode.system => Icons.brightness_auto,
-    ThemeMode.light => Icons.light_mode,
-    ThemeMode.dark => Icons.dark_mode,
-  };
+  /// Sekali ketuk: kalau sekarang tampil gelap jadi terang, dan sebaliknya.
+  /// [tampilSekarang] adalah kecerahan yang sedang terlihat di layar, supaya
+  /// saat masih "ikuti sistem" ketukan pertama juga langsung berganti.
+  Future<void> balik(Brightness tampilSekarang) => ubah(
+    tampilSekarang == Brightness.dark ? ThemeMode.light : ThemeMode.dark,
+  );
 }
 
-/// Tombol di AppBar untuk memilih tema.
+/// Tombol di AppBar: sekali ketuk langsung ganti terang/gelap.
+/// Ikonnya menunjukkan tema tujuan: bulan saat terang, matahari saat gelap.
 class TombolTema extends StatelessWidget {
   const TombolTema({super.key, required this.controller});
 
   final TemaController controller;
 
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: controller,
-    builder: (context, _) => PopupMenuButton<ThemeMode>(
-      tooltip: 'Tema tampilan',
-      icon: Icon(TemaController.ikon(controller.mode)),
-      initialValue: controller.mode,
-      onSelected: controller.ubah,
-      itemBuilder: (_) => [
-        for (final m in ThemeMode.values)
-          CheckedPopupMenuItem(
-            value: m,
-            checked: m == controller.mode,
-            child: Text(TemaController.label(m)),
-          ),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) {
+    final gelap = Theme.of(context).brightness == Brightness.dark;
+    return IconButton(
+      tooltip: gelap ? 'Ganti ke tema terang' : 'Ganti ke tema gelap',
+      icon: Icon(gelap ? Icons.light_mode : Icons.dark_mode),
+      onPressed: () => controller.balik(Theme.of(context).brightness),
+    );
+  }
 }
