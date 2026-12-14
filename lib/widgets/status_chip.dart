@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/jadwal_tugas.dart';
 import '../models/permintaan_tukar.dart';
+import '../tema/tema_papan.dart';
 
 /// Label kecil berwarna untuk status kehadiran.
 class StatusKehadiranChip extends StatelessWidget {
@@ -9,12 +10,16 @@ class StatusKehadiranChip extends StatelessWidget {
 
   final StatusKehadiran status;
 
-  static Color warna(StatusKehadiran s) => switch (s) {
-    StatusKehadiran.belumDicatat => Colors.grey,
-    StatusKehadiran.hadir => Colors.green,
-    StatusKehadiran.digantikan => Colors.blue,
-    StatusKehadiran.tidakHadir => Colors.red,
-  };
+  /// Warna status mengikuti tema (lebih terang di tema gelap).
+  static Color warna(BuildContext context, StatusKehadiran s) {
+    final w = WarnaPapan.of(context);
+    return switch (s) {
+      StatusKehadiran.belumDicatat => w.belum,
+      StatusKehadiran.hadir => w.hadir,
+      StatusKehadiran.digantikan => w.digantikan,
+      StatusKehadiran.tidakHadir => w.tidakHadir,
+    };
+  }
 
   static IconData ikon(StatusKehadiran s) => switch (s) {
     StatusKehadiran.belumDicatat => Icons.schedule,
@@ -24,8 +29,11 @@ class StatusKehadiranChip extends StatelessWidget {
   };
 
   @override
-  Widget build(BuildContext context) =>
-      _Label(teks: status.label, warna: warna(status), ikon: ikon(status));
+  Widget build(BuildContext context) => _Label(
+    teks: status.label,
+    warna: warna(context, status),
+    ikon: ikon(status),
+  );
 }
 
 /// Label kecil berwarna untuk status permintaan tukar.
@@ -38,17 +46,17 @@ class StatusTukarChip extends StatelessWidget {
   Widget build(BuildContext context) => switch (status) {
     StatusTukar.menunggu => _Label(
       teks: status.label,
-      warna: Colors.orange,
+      warna: WarnaPapan.of(context).menunggu,
       ikon: Icons.hourglass_top,
     ),
     StatusTukar.disetujui => _Label(
       teks: status.label,
-      warna: Colors.green,
+      warna: WarnaPapan.of(context).hadir,
       ikon: Icons.check_circle,
     ),
     StatusTukar.ditolak => _Label(
       teks: status.label,
-      warna: Colors.red,
+      warna: WarnaPapan.of(context).tidakHadir,
       ikon: Icons.block,
     ),
   };
@@ -66,7 +74,8 @@ class _Label extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
     decoration: BoxDecoration(
       color: warna.withValues(alpha: 0.12),
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(4),
+      border: Border.all(color: warna.withValues(alpha: 0.6)),
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,

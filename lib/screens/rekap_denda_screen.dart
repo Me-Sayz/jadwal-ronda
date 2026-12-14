@@ -6,6 +6,7 @@ import '../services/format.dart';
 import '../services/ronda_config.dart';
 import '../services/ronda_provider.dart';
 import '../widgets/aksi.dart';
+import '../tema/tema_papan.dart';
 import '../widgets/state_view.dart';
 
 /// Rekap denda per anggota. Yang masih punya sisa denda di atas.
@@ -95,7 +96,7 @@ class RekapDendaScreen extends StatelessWidget {
                       '${(sisa[id] ?? 0) == 0 ? 'Lunas' : 'Sisa ${formatRupiah(sisa[id]!)}'}',
                       style: TextStyle(
                         color: (sisa[id] ?? 0) == 0
-                            ? Colors.green.shade700
+                            ? WarnaPapan.of(context).hadir
                             : tema.colorScheme.error,
                       ),
                     ),

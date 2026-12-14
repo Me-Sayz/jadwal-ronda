@@ -5,6 +5,7 @@ import '../models/permintaan_tukar.dart';
 import '../services/ronda_provider.dart';
 import '../widgets/aksi.dart';
 import '../services/format.dart';
+import '../tema/tema_papan.dart';
 import '../widgets/state_view.dart';
 import '../widgets/status_chip.dart';
 import 'tukar_form_screen.dart';
@@ -74,7 +75,7 @@ class _KartuTukar extends StatelessWidget {
       children: [
         Icon(
           setuju ? Icons.check_box : Icons.check_box_outline_blank,
-          color: setuju ? Colors.green : null,
+          color: setuju ? WarnaPapan.of(context).hadir : null,
         ),
         const SizedBox(width: 8),
         Expanded(child: Text(label)),

@@ -6,6 +6,8 @@ import 'screens/detail_malam_screen.dart';
 import 'services/database_service.dart';
 import 'services/notifikasi_service.dart';
 import 'services/ronda_provider.dart';
+import 'tema/tema_controller.dart';
+import 'tema/tema_papan.dart';
 
 /// Kunci Navigator global, supaya notifikasi (yang tidak punya
 /// BuildContext) tetap bisa membuka layar Detail Malam.
@@ -23,7 +25,11 @@ Future<void> main() async {
 
   final provider = RondaProvider(DatabaseService(), notifikasi: notifikasi)
     ..muat();
-  runApp(JadwalRondaApp(provider: provider, navigatorKey: navigatorKey));
+  // Pilihan tema dibaca sebelum runApp supaya layar pertama sudah benar.
+  final tema = await TemaController.muat();
+  runApp(
+    JadwalRondaApp(provider: provider, tema: tema, navigatorKey: navigatorKey),
+  );
 
   // Minta izin notifikasi setelah tampilan app muncul.
   await notifikasi.mintaIzin();
@@ -36,31 +42,41 @@ Future<void> main() async {
 }
 
 class JadwalRondaApp extends StatelessWidget {
-  const JadwalRondaApp({super.key, required this.provider, this.navigatorKey});
+  JadwalRondaApp({
+    super.key,
+    required this.provider,
+    TemaController? tema,
+    this.navigatorKey,
+  }) : tema = tema ?? TemaController();
 
   /// Dikirim dari luar supaya test bisa memakai database palsu.
   final RondaProvider provider;
+
+  /// Pilihan terang/gelap. Di test cukup TemaController() tanpa simpan.
+  final TemaController tema;
   final GlobalKey<NavigatorState>? navigatorKey;
 
   @override
   Widget build(BuildContext context) {
     // Provider dipasang di atas MaterialApp, jadi SEMUA layar (termasuk
     // yang dibuka lewat Navigator.push) bisa membacanya.
-    return ChangeNotifierProvider.value(
-      value: provider,
-      child: MaterialApp(
-        navigatorKey: navigatorKey,
-        title: 'Jadwal Ronda',
-        debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          useMaterial3: true,
-          colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF283593)),
-          cardTheme: const CardThemeData(margin: EdgeInsets.zero),
-          inputDecorationTheme: const InputDecorationTheme(
-            border: OutlineInputBorder(),
-          ),
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider.value(value: provider),
+        ChangeNotifierProvider.value(value: tema),
+      ],
+      // ListenableBuilder: MaterialApp dibangun ulang saat tema diganti.
+      child: ListenableBuilder(
+        listenable: tema,
+        builder: (context, _) => MaterialApp(
+          navigatorKey: navigatorKey,
+          title: 'Jadwal Ronda',
+          debugShowCheckedModeBanner: false,
+          theme: TemaPapan.terang(),
+          darkTheme: TemaPapan.gelap(),
+          themeMode: tema.mode,
+          home: const DashboardScreen(),
         ),
-        home: const DashboardScreen(),
       ),
     );
   }

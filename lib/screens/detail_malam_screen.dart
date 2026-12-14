@@ -89,7 +89,7 @@ class DetailMalamScreen extends StatelessWidget {
               ListTile(
                 leading: Icon(
                   StatusKehadiranChip.ikon(s),
-                  color: StatusKehadiranChip.warna(s),
+                  color: StatusKehadiranChip.warna(ctx, s),
                 ),
                 title: Text(s.label),
                 subtitle: switch (s) {
@@ -228,7 +228,7 @@ class DetailMalamScreen extends StatelessWidget {
                   child: ListTile(
                     leading: Icon(
                       StatusKehadiranChip.ikon(t.status),
-                      color: StatusKehadiranChip.warna(t.status),
+                      color: StatusKehadiranChip.warna(context, t.status),
                     ),
                     title: Text(p.namaAnggota(t.anggotaId)),
                     subtitle: switch (t) {

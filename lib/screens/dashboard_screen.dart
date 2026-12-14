@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import '../services/ronda_config.dart';
 import '../services/ronda_provider.dart';
 import '../services/format.dart';
+import '../tema/tema_controller.dart';
+import '../tema/tema_papan.dart';
 import '../widgets/state_view.dart';
 import 'anggota_screen.dart';
 import 'detail_malam_screen.dart';
@@ -23,7 +25,10 @@ class DashboardScreen extends StatelessWidget {
     final p = context.watch<RondaProvider>();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Jadwal Ronda & Piket')),
+      appBar: AppBar(
+        title: const Text('Jadwal Ronda & Piket'),
+        actions: [TombolTema(controller: context.read<TemaController>())],
+      ),
       body: StateView(
         isLoading: p.isLoading,
         error: p.error,
@@ -55,6 +60,7 @@ class DashboardScreen extends StatelessWidget {
                       ikon: Icons.payments,
                       label: 'Denda belum dibayar',
                       nilai: formatRupiah(p.totalSisaDenda),
+                      merah: p.totalSisaDenda > 0,
                       onTap: () => _buka(context, const RekapDendaScreen()),
                     ),
                   ),
@@ -108,7 +114,6 @@ class _KartuMalam extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.watch<RondaProvider>();
-    final tema = Theme.of(context);
     final sekarang = DateTime.now();
 
     if (p.anggota.isEmpty || p.jadwal.isEmpty) {
@@ -144,46 +149,94 @@ class _KartuMalam extends StatelessWidget {
     final tanggal = p.tanggalMalam(malam)!;
     final malamIni = hariSama(tanggal, sekarang);
 
-    return Card(
-      color: tema.colorScheme.primaryContainer,
+    return _PapanJadwal(
+      judul: malamIni ? 'Malam ini' : 'Berikutnya',
+      tanggal: 'Malam ke-$malam · ${formatTanggalPanjang(tanggal)}',
+      // Nama yang benar-benar bertugas (pengganti kalau ada),
+      // sama dengan isi notifikasi dan teks WA.
+      nama: p.namaPetugasMalam(malam),
+      onTap: () => onBuka(malam),
+    );
+  }
+}
+
+/// Papan jadwal ala pos ronda: papan nama merah di atas, lalu daftar
+/// petugas ditulis tangan di bidang papan berbingkai kayu.
+class _PapanJadwal extends StatelessWidget {
+  const _PapanJadwal({
+    required this.judul,
+    required this.tanggal,
+    required this.nama,
+    required this.onTap,
+  });
+
+  final String judul;
+  final String tanggal;
+  final List<String> nama;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final kayu = WarnaPapan.of(context).kayu;
+    final tangan = tema.textTheme.titleMedium!;
+
+    return Material(
+      color: tema.colorScheme.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(6),
+        side: BorderSide(color: kayu, width: 4),
+      ),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: () => onBuka(malam),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+        onTap: onTap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              color: TemaPapan.merahPapan,
+              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+              child: Row(
                 children: [
-                  const Icon(Icons.nightlight_round),
+                  const Icon(Icons.nightlight_round, color: Colors.white),
                   const SizedBox(width: 8),
-                  Text(
-                    malamIni ? 'Ronda malam ini' : 'Ronda berikutnya',
-                    style: tema.textTheme.titleMedium,
+                  Expanded(
+                    child: Text(
+                      'POS RONDA · ${judul.toUpperCase()}',
+                      style: tangan.copyWith(
+                        color: Colors.white,
+                        letterSpacing: 1.2,
+                      ),
+                    ),
                   ),
-                  const Spacer(),
-                  const Icon(Icons.chevron_right),
+                  const Icon(Icons.chevron_right, color: Colors.white),
                 ],
               ),
-              const SizedBox(height: 4),
-              Text('Malam ke-$malam · ${formatTanggalPanjang(tanggal)}'),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Nama yang benar-benar bertugas (pengganti kalau ada),
-                  // sama dengan isi notifikasi dan teks WA.
-                  for (final nama in p.namaPetugasMalam(malam))
-                    Chip(
-                      avatar: const Icon(Icons.person, size: 18),
-                      label: Text(nama),
+                  Text(
+                    tanggal,
+                    style: tema.textTheme.bodyMedium?.copyWith(
+                      color: tema.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  for (final (i, n) in nama.indexed)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 2),
+                      child: Text(
+                        '${i + 1}. $n',
+                        style: tangan.copyWith(fontSize: 24),
+                      ),
                     ),
                 ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -195,18 +248,26 @@ class _Ringkasan extends StatelessWidget {
     required this.ikon,
     required this.label,
     required this.nilai,
+    this.merah = false,
     this.onTap,
   });
 
   final IconData ikon;
   final String label;
   final String nilai;
+
+  /// Tampil sebagai catatan merah (misalnya masih ada denda).
+  final bool merah;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
+    final warna = merah
+        ? WarnaPapan.of(context).tidakHadir
+        : tema.colorScheme.onSurface;
     return Card(
+      color: merah ? tema.colorScheme.errorContainer : null,
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: onTap,
@@ -215,13 +276,11 @@ class _Ringkasan extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(ikon, color: tema.colorScheme.primary),
-              const SizedBox(height: 8),
+              Icon(ikon, color: warna),
+              const SizedBox(height: 4),
               Text(
                 nilai,
-                style: tema.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
+                style: tema.textTheme.headlineSmall?.copyWith(color: warna),
               ),
               Text(label, style: tema.textTheme.bodySmall),
             ],
